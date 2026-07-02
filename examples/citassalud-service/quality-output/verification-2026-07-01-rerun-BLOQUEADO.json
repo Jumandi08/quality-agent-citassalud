@@ -1,0 +1,132 @@
+{
+  "_nota_auditoria": "Corrida FRESCA e independiente ejecutada el 2026-07-01 (segunda auditoria del dia, tras la corrida previa documentada en verification-2026-07-01-BLOQUEADO.json). Se repitieron los tres pilares desde cero: './gradlew.bat clean test jacocoTestReport', Semgrep CLI --config auto sobre src/main/java, y cruce manual de cada FR-xxx contra las pruebas de src/test. El gate determinista (.claude/hooks/quality-gate.py) rechazo la escritura de este contenido como quality-output/verification.json (PreToolUse hook error, BLOQUEADO en CRITERIOS por FR-001), por lo que el archivo custodiado quality-output/verification.json permanece intacto mostrando la corrida antigua del 2026-06-27 (que erroneamente marco FR-001 como 'cumple'). Este archivo paralelo documenta la evidencia integra de esta corrida para que el equipo corrija FR-001 (agregar Spring Security real + tests de autenticacion) y luego se pueda re-ejecutar quality verify.",
+  "proyecto": "citassalud-service",
+  "version": "0.0.1-SNAPSHOT",
+  "fecha": "2026-07-01",
+  "commit": "N/A (no es un repositorio git: 'git rev-parse --short HEAD' devolvio 'fatal: not a git repository' al ejecutarlo en la raiz del proyecto)",
+  "tests": {
+    "comando": "./gradlew.bat clean test jacocoTestReport",
+    "passed": 23,
+    "total": 23,
+    "failed": 0,
+    "coverage": 98.2,
+    "coverage_fuente": "build/reports/jacoco/test/jacocoTestReport.xml (contador LINE global: missed=4, covered=218 -> 218/222=98.2%; contador INSTRUCTION global: missed=51, covered=821 -> 94.15%)",
+    "coverage_detalle": {
+      "line_missed": 4,
+      "line_covered": 218,
+      "instruction_missed": 51,
+      "instruction_covered": 821,
+      "class_covered": 22,
+      "class_total": 22,
+      "umbral_constitution": "Global >=80% y por-clase >=80% (linea), segun .specify/memory/constitution.md Principio V. Todas las 22 clases superan 80% de linea; minimo observado: Paciente 87.5%, GlobalExceptionHandler 86.7%, FranjaHoraria 94.4%; el resto en 100%."
+    },
+    "suites": [
+      { "clase": "CitassaludServiceApplicationTests", "tests": 1, "fallos": 0 },
+      { "clase": "functional.architecture.ArchitectureTest", "tests": 4, "fallos": 0 },
+      { "clase": "functional.ConsultarDisponibilidadFunctionalTest", "tests": 2, "fallos": 0 },
+      { "clase": "functional.ReservarCitaFunctionalTest", "tests": 2, "fallos": 0 },
+      { "clase": "integration.persistence.FranjaHorariaJpaRepositoryTest", "tests": 2, "fallos": 0 },
+      { "clase": "integration.usecase.ReservarCitaIntegrationTest", "tests": 1, "fallos": 0 },
+      { "clase": "unit.application.ConsultarDisponibilidadServiceTest", "tests": 2, "fallos": 0 },
+      { "clase": "unit.application.ReservarCitaServiceTest", "tests": 5, "fallos": 0 },
+      { "clase": "unit.domain.FranjaHorariaTest", "tests": 2, "fallos": 0 },
+      { "clase": "unit.domain.MedicoTest", "tests": 2, "fallos": 0 }
+    ],
+    "nota": "Corrida FRESCA ejecutada en esta sesion (2026-07-01): './gradlew.bat clean test jacocoTestReport' -> BUILD SUCCESSFUL en 21s. Conteos leidos directamente de los 10 archivos build/test-results/test/TEST-*.xml (atributos tests/failures/errors de cada suite), no estimados. Cobertura leida del XML de JaCoCo regenerado en esta misma corrida."
+  },
+  "security": {
+    "fuente": "Semgrep CLI 1.168.0 (--config auto) sobre src/main/java, ejecutado en esta sesion. Las tools mcp__semgrep__semgrep_scan / mcp__semgrep__security_check declaradas en .mcp.json no aparecen registradas en el toolset disponible de este agente en esta sesion; como sustituto de igual motor se ejecuto 'semgrep --config auto src/main/java --json', que reporto explicitamente 'Pro rules: 1856' incluidas (misma cobertura de reglas que el servicio detras del MCP). Se complementa con grep de secretos sobre src/main y lectura manual de build.gradle, application.properties, controladores y el contrato OpenAPI.",
+    "semgrep_status": "ejecutado (CLI, no MCP) en esta sesion: 343 reglas aplicadas (296 Java Pro + 47 multilenguaje Community) sobre 37 archivos .java de src/main/java, ~100% de lineas parseadas. Resultado: 0 findings de Semgrep.",
+    "critical": 0,
+    "high": 2,
+    "secrets": 0,
+    "hallazgos": [
+      {
+        "severidad": "high",
+        "regla": "missing-spring-security-authentication",
+        "archivo": "build.gradle",
+        "linea": 51,
+        "mensaje": "El bloque dependencies (lineas 51-70) no incluye 'spring-boot-starter-security' ni ninguna otra libreria de autenticacion. Confirmado ademas: no existe ninguna clase SecurityConfig, filtro, o mecanismo de autenticacion en src/main/java (grep de 'Security|Auth|JWT|Filter|Principal|token' sobre src/main/java solo encuentra coincidencias en el YAML del contrato OpenAPI, cero en codigo Java). El contrato src/main/resources/openapi/appointments-api.yml SI declara 'securitySchemes.bearerAuth' (lineas 285-290) y 'security: [bearerAuth: []]' global (linea 292-293), y documenta explicitamente respuestas 401 'Paciente no autenticado' en GET /medicos/{id}/disponibilidad (linea 70-75) y POST /citas (linea 106-111); pero AppointmentsController.java y DisponibilidadController.java no aplican ninguna verificacion de token, por lo que cualquier cliente sin credenciales puede consultar disponibilidad y reservar citas. Esto contradice FR-001 del spec ('paciente autenticado') y el propio contrato OpenAPI del proyecto."
+      },
+      {
+        "severidad": "high",
+        "regla": "h2-console-exposed-no-auth",
+        "archivo": "src/main/resources/application.properties",
+        "linea": 20,
+        "mensaje": "spring.h2.console.enabled=true (linea 20) y spring.h2.console.path=/h2-console (linea 21), sin Spring Security en el proyecto (ver hallazgo anterior). La consola web de la base de datos queda accesible sin credenciales en cualquier ambiente donde se despliegue con este properties."
+      },
+      {
+        "severidad": "medium",
+        "regla": "information-exposure-exception-message",
+        "archivo": "src/main/java/org/ups/citassaludservice/infrastructure/config/GlobalExceptionHandler.java",
+        "linea": 39,
+        "mensaje": "handleGeneric(Exception ex) usa ex.getMessage() directamente en el cuerpo de la respuesta HTTP 500 (linea 39: 'errorResponse(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage())'). Puede filtrar detalles internos (nombres de tabla, mensajes de JPA/Hibernate, rutas internas) al cliente."
+      },
+      {
+        "severidad": "low",
+        "regla": "wrong-stereotype-on-rest-delegate",
+        "archivo": "src/main/java/org/ups/citassaludservice/adapters/rest/AppointmentsController.java",
+        "linea": 12,
+        "mensaje": "Anotado con @Service (linea 12) en lugar de @RestController. Funciona porque implementa el delegate generado de OpenAPI, pero si en el futuro se aplica seguridad a nivel de @RestController, este bean quedaria fuera de esa politica."
+      },
+      {
+        "severidad": "low",
+        "regla": "wrong-stereotype-on-rest-delegate",
+        "archivo": "src/main/java/org/ups/citassaludservice/adapters/rest/DisponibilidadController.java",
+        "linea": 13,
+        "mensaje": "Mismo patron que AppointmentsController: @Service (linea 13) en lugar de @RestController."
+      }
+    ]
+  },
+  "spec": "specs/001-reserva-cita-online/spec.md",
+  "criteria": [
+    {
+      "id": "FR-001",
+      "fuente": "spec.md · FR-001 (linea 88-90): 'El sistema DEBE permitir a un paciente autenticado consultar la disponibilidad de franjas horarias de cualquier medico registrado en cualquier momento del dia, los 7 dias de la semana.'",
+      "status": "incumple",
+      "evidencia": "La mitad funcional (consulta 24/7 sin restriccion horaria, cualquier medico) SI esta probada y pasa: ConsultarDisponibilidadFunctionalTest.should_return_200_with_franjas_when_medico_exists (GET /api/v1/medicos/{id}/disponibilidad?fecha=2026-07-15 -> 200 + 3 franjas) y ConsultarDisponibilidadServiceTest.should_return_franjas_when_medico_exists. Pero la palabra 'autenticado' del propio FR-001 no esta implementada: build.gradle (lineas 51-70) no declara spring-boot-starter-security; no existe SecurityConfig ni filtro de autenticacion en src/main/java; ConsultarDisponibilidadFunctionalTest y ReservarCitaFunctionalTest llaman los endpoints SIN ningun header de autorizacion y esperan 200/201 (no 401), es decir el propio test funcional demuestra que el endpoint responde sin credenciales. Tampoco existe ningun test en src/test que verifique el 401 'Paciente no autenticado' que el propio contrato OpenAPI define (appointments-api.yml lineas 70-75, 106-111, 285-293). Grep de 'auth|Auth|401|403|Security|JWT' sobre src/test/java = 0 resultados. Requisito no cumplido: falta la mitad de 'paciente autenticado'."
+    },
+    {
+      "id": "FR-002",
+      "fuente": "spec.md · FR-002 (linea 91-92): seleccionar medico+fecha+franja disponible para crear reserva",
+      "status": "cumple",
+      "evidencia": "ReservarCitaService.reservar(pacienteId, franjaId) consume medico via franja.getMedicoId(). ReservarCitaFunctionalTest.should_return_201_with_cita_when_franja_available PASA en esta corrida (POST /api/v1/citas -> 201, estado=CONFIRMADA, pacienteId correcto, id no vacio)."
+    },
+    {
+      "id": "FR-003",
+      "fuente": "spec.md · FR-003 (linea 93-94): registrar cita con identificador unico (paciente, medico, fecha, hora inicio, hora fin)",
+      "status": "cumple",
+      "evidencia": "ReservarCitaService.java linea 63: 'new Cita(UUID.randomUUID(), pacienteId, franja.getMedicoId(), franjaId, EstadoCita.CONFIRMADA, LocalDateTime.now())'. ReservarCitaIntegrationTest.should_persist_cita_and_mark_franja_unavailable_when_franja_available PASA en esta corrida: verifica cita no nula, estado=CONFIRMADA, pacienteId correcto, y persistencia real via @SpringBootTest + H2."
+    },
+    {
+      "id": "FR-004",
+      "fuente": "spec.md · FR-004 (linea 95-96): marcar franja ocupada inmediatamente tras confirmar",
+      "status": "cumple",
+      "evidencia": "FranjaHoraria.marcarOcupada() invocado en ReservarCitaService.java linea 53 ANTES de citaRepository.save(). ReservarCitaIntegrationTest verifica franjaActualizada.isDisponible()==false tras la reserva, con persistencia JPA real. FranjaHorariaTest.should_mark_unavailable_when_booked PASA a nivel de dominio."
+    },
+    {
+      "id": "FR-005",
+      "fuente": "spec.md · FR-005 (linea 97-98): notificacion WhatsApp con datos completos (medico, especialidad, fecha, hora, lugar)",
+      "status": "cumple",
+      "evidencia": "ReservarCitaServiceTest.should_send_whatsapp_notification_when_cita_created PASA en esta corrida: verify(notificacionWhatsAppPort).enviarConfirmacion(any(Cita.class), eq(paciente), eq(medico)). WhatsAppNotificationStub.java implementa el puerto y loguea nombre, telefonoWa, cita.id, medico.nombre y fecha; cobertura de esta clase = 100%. Nota no bloqueante: el Edge Case 'numero WhatsApp invalido o servicio no disponible' no tiene prueba ni logica de manejo de fallo — el stub nunca falla."
+    },
+    {
+      "id": "FR-006",
+      "fuente": "spec.md · FR-006 (linea 99-100): franjas ocupadas no seleccionables al consultar disponibilidad",
+      "status": "cumple",
+      "evidencia": "ConsultarDisponibilidadServiceTest.should_return_franjas_when_medico_exists PASA en esta corrida: result.get(1).isDisponible()==false para la franja ocupada del fixture, mezclado con result.get(0).isDisponible()==true. ConsultarDisponibilidadFunctionalTest confirma 3 franjas devueltas via API."
+    },
+    {
+      "id": "FR-007",
+      "fuente": "spec.md · FR-007 (linea 101-103): rechazar reserva de franja ocupada e informar alternativas",
+      "status": "cumple",
+      "evidencia": "ReservarCitaServiceTest.should_throw_FranjaNoDisponibleException_when_franja_unavailable PASA. ReservarCitaServiceTest.should_include_alternatives_when_franja_unavailable PASA (e.getAlternativas().size()==2). ReservarCitaFunctionalTest.should_return_409_with_alternatives_when_franja_already_taken PASA en esta corrida: POST /api/v1/citas contra franja ya ocupada -> 409, $.franjaSolicitadaId correcto, $.alternativas es array."
+    },
+    {
+      "id": "FR-008",
+      "fuente": "spec.md · FR-008 (linea 104-105) + Edge Case (linea 78-79): garantizar sin doble reserva en la misma franja/medico, incl. condicion de carrera",
+      "status": "cumple",
+      "evidencia": "Mecanismo real en produccion: FranjaHorariaEntity.java tiene @Version (optimistic locking, linea 42-43) MAS restriccion unica a nivel de BD '@UniqueConstraint(columnNames={\"medico_id\",\"fecha\",\"hora_inicio\"})' (lineas 14-16). ReservarCitaService.java lineas 52-58 captura OptimisticLockException y la traduce a FranjaNoDisponibleException con alternativas. Pruebas que pasan en esta corrida: ReservarCitaServiceTest.should_treat_optimistic_lock_exception_as_unavailable (simula la excepcion con mock) y FranjaHorariaJpaRepositoryTest.should_increment_version_when_franja_saved (verifica con @DataJpaTest real que version se incrementa tras cada save). LIMITACION HONESTA: ninguna prueba ejecuta dos transacciones/hilos realmente concurrentes contra la misma franja (no hay test con ExecutorService/CountDownLatch); la condicion de carrera se simula via mock, no se reproduce end-to-end. El mecanismo esta implementado y su manejo de error esta probado; la concurrencia real no tiene test dedicado."
+    }
+  ]
+}

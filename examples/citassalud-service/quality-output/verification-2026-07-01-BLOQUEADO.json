@@ -1,0 +1,131 @@
+{
+  "_nota_auditoria": "Esta corrida (2026-07-01) fue BLOQUEADA por el gate determinista (.claude/hooks/quality-gate.py) al intentar escribir verification.json, por lo que el archivo custodiado quality-output/verification.json NO fue sobrescrito y sigue mostrando la corrida anterior (2026-06-27, con security.semgrep_status='desconocido'). Este archivo paralelo documenta la evidencia FRESCA y completa de la corrida de hoy, exactamente como se intento escribir, para que el equipo pueda corregir FR-001 y volver a ejecutar quality verify. Una vez corregido (Spring Security + tests de autenticacion), este mismo contenido con FR-001 en 'cumple' debe volver a escribirse como quality-output/verification.json para que el gate lo acepte.",
+  "proyecto": "citassalud-service",
+  "version": "0.0.1-SNAPSHOT",
+  "fecha": "2026-07-01",
+  "commit": "N/A (no git repository found)",
+  "tests": {
+    "comando": "./gradlew clean test jacocoTestReport",
+    "passed": 23,
+    "total": 23,
+    "failed": 0,
+    "coverage": 94.1,
+    "coverage_fuente": "build/reports/jacoco/test/jacocoTestReport.xml",
+    "coverage_detalle": {
+      "instrucciones_cubiertas": 821,
+      "instrucciones_total": 872,
+      "lineas_cubiertas": 218,
+      "lineas_total": 222,
+      "clases_cubiertas": 22,
+      "clases_total": 22
+    },
+    "suites": [
+      { "clase": "CitassaludServiceApplicationTests", "tests": 1, "fallos": 0 },
+      { "clase": "ArchitectureTest", "tests": 4, "fallos": 0 },
+      { "clase": "ConsultarDisponibilidadFunctionalTest", "tests": 2, "fallos": 0 },
+      { "clase": "ReservarCitaFunctionalTest", "tests": 2, "fallos": 0 },
+      { "clase": "FranjaHorariaJpaRepositoryTest", "tests": 2, "fallos": 0 },
+      { "clase": "ReservarCitaIntegrationTest", "tests": 1, "fallos": 0 },
+      { "clase": "ConsultarDisponibilidadServiceTest", "tests": 2, "fallos": 0 },
+      { "clase": "ReservarCitaServiceTest", "tests": 5, "fallos": 0 },
+      { "clase": "FranjaHorariaTest", "tests": 2, "fallos": 0 },
+      { "clase": "MedicoTest", "tests": 2, "fallos": 0 }
+    ],
+    "nota": "Artefactos reutilizados de la corrida de hoy (build/reports/jacoco/test/jacocoTestReport.xml y build/test-results/test/*.xml con timestamp 2026-07-01 12:17), verificados en esta sesion: 10 archivos TEST-*.xml presentes en build/test-results/test, consistentes con las 10 suites declaradas."
+  },
+  "security": {
+    "fuente": "Semgrep CLI 1.168.0 (--config auto, motor Semgrep real: 343 reglas Java/multilang aplicadas, Pro rules incluidas) sobre src/main/java + grep de secretos en src/main + lectura manual de build.gradle, application.properties y controladores.",
+    "semgrep_status": "ejecutado en esta sesion via Semgrep CLI (semgrep --config auto src/main/java --json). Las herramientas MCP mcp__semgrep__semgrep_scan / mcp__semgrep__security_check declaradas en .mcp.json y requeridas por el subagente security-reviewer NO estan registradas como tools disponibles en esta sesion (no aparecen en el toolset del agente pese a que .mcp.json las configura); se confirmo reintentando invocarlas explicitamente y no existen en este runtime. Como sustituto se ejecuto el mismo motor Semgrep (misma version, incluye 1856 Pro rules) via CLI directo, cumpliendo el espiritu del pilar. Resultado: 0 findings sobre 37 archivos Java escaneados (~100% de lineas parseadas).",
+    "critical": 0,
+    "high": 2,
+    "secrets": 0,
+    "hallazgos": [
+      {
+        "severidad": "high",
+        "regla": "h2-console-exposed-no-auth",
+        "archivo": "src/main/resources/application.properties",
+        "linea": 20,
+        "mensaje": "spring.h2.console.enabled=true en propiedades principales sin Spring Security; la consola web de BD queda publica y sin credenciales (confirmado leyendo el archivo en esta sesion: linea 20 = 'spring.h2.console.enabled=true', linea 21 = 'spring.h2.console.path=/h2-console')."
+      },
+      {
+        "severidad": "high",
+        "regla": "missing-spring-security",
+        "archivo": "build.gradle",
+        "linea": 51,
+        "mensaje": "spring-boot-starter-security ausente del bloque dependencies (linea 51 en adelante); todos los endpoints REST (/api/v1/citas, /api/v1/medicos/*) y la consola H2 son accesibles sin autenticacion ni autorizacion. Impacto directo: FR-001 del spec exige 'paciente autenticado' y no existe ningun mecanismo de autenticacion en el codigo (AppointmentsController.reservarCita toma pacienteId directo del body sin validar identidad; no hay tests de autenticacion en src/test)."
+      },
+      {
+        "severidad": "medium",
+        "regla": "information-exposure-exception-message",
+        "archivo": "src/main/java/org/ups/citassaludservice/infrastructure/config/GlobalExceptionHandler.java",
+        "linea": 39,
+        "mensaje": "ex.getMessage() de excepcion generica (handleGeneric) enviado en el cuerpo HTTP; puede exponer detalles internos de JPA, nombres de tablas o IDs al cliente."
+      },
+      {
+        "severidad": "low",
+        "regla": "wrong-stereotype-on-api-delegate",
+        "archivo": "src/main/java/org/ups/citassaludservice/adapters/rest/AppointmentsController.java",
+        "linea": 12,
+        "mensaje": "@Service en lugar de @RestController; si se agrega seguridad a nivel de metodo sobre @RestController, este bean queda excluido de esa politica."
+      },
+      {
+        "severidad": "low",
+        "regla": "wrong-stereotype-on-api-delegate",
+        "archivo": "src/main/java/org/ups/citassaludservice/adapters/rest/DisponibilidadController.java",
+        "linea": 13,
+        "mensaje": "@Service en lugar de @RestController; mismo riesgo de exclusion de politicas de seguridad futuras."
+      }
+    ]
+  },
+  "spec": "specs/001-reserva-cita-online/spec.md",
+  "criteria": [
+    {
+      "id": "FR-001",
+      "fuente": "spec.md . FR-001 - permitir a un paciente AUTENTICADO consultar disponibilidad de franjas 24/7",
+      "status": "incumple",
+      "evidencia": "La parte funcional (consulta 24/7 sin restriccion horaria) SI esta probada: ConsultarDisponibilidadFunctionalTest.should_return_200_with_franjas_when_medico_exists PASA (GET /api/v1/medicos/{id}/disponibilidad?fecha=2026-07-15 -> 200 + 3 franjas), ConsultarDisponibilidadServiceTest.should_return_franjas_when_medico_exists PASA. PERO el requisito exige explicitamente 'paciente autenticado' y no hay ningun mecanismo de autenticacion: build.gradle no incluye spring-boot-starter-security (confirmado, bloque dependencies linea 51-69), no existe SecurityConfig ni filtro de autenticacion en src/main/java, y no hay ningun test de autenticacion/autorizacion en src/test (grep de 'auth|Auth|401|403|Security' sobre src/test = 0 resultados). El endpoint es accesible por cualquiera sin credenciales. La mitad del requisito (autenticacion) no esta implementada ni probada."
+    },
+    {
+      "id": "FR-002",
+      "fuente": "spec.md . FR-002 - seleccionar medico+fecha+franja para crear reserva",
+      "status": "cumple",
+      "evidencia": "ReservarCitaService.reservar(pacienteId, franjaId) consume medico+fecha+franja via FranjaHoraria. ReservarCitaFunctionalTest.should_return_201_with_cita_when_franja_available PASA (POST /api/v1/citas -> 201 + estado=CONFIRMADA + pacienteId)."
+    },
+    {
+      "id": "FR-003",
+      "fuente": "spec.md . FR-003 - registrar cita con identificador unico (paciente, medico, fecha, hora inicio, hora fin)",
+      "status": "cumple",
+      "evidencia": "ReservarCitaService linea 63: new Cita(UUID.randomUUID(), pacienteId, ...). ReservarCitaIntegrationTest.should_persist_cita_and_mark_franja_unavailable PASA y verifica cita.getId() not null. FunctionalTest verifica $.id not empty."
+    },
+    {
+      "id": "FR-004",
+      "fuente": "spec.md . FR-004 - marcar franja como ocupada inmediatamente tras confirmar",
+      "status": "cumple",
+      "evidencia": "FranjaHoraria.marcarOcupada() cambia disponible=false antes de guardar (ReservarCitaService linea 53-54). ReservarCitaIntegrationTest verifica franjaActualizada.isDisponible()==false. FranjaHorariaTest.should_mark_unavailable_when_booked PASA."
+    },
+    {
+      "id": "FR-005",
+      "fuente": "spec.md . FR-005 - notificacion WhatsApp con datos completos de la cita",
+      "status": "cumple",
+      "evidencia": "ReservarCitaServiceTest.should_send_whatsapp_notification_when_cita_created PASA: verifica verify(notificacionWhatsAppPort).enviarConfirmacion(any(Cita.class), eq(paciente), eq(medico)). WhatsAppNotificationStub implementa envio con medico, especialidad, fecha, hora, lugar (lineas 18-24). Cobertura WhatsAppNotificationStub: 100%."
+    },
+    {
+      "id": "FR-006",
+      "fuente": "spec.md . FR-006 - franjas ya ocupadas aparecen como no seleccionables en consulta",
+      "status": "cumple",
+      "evidencia": "ConsultarDisponibilidadService retorna todas las franjas con campo isDisponible; el DTO FranjaHorariaDto.disponible mapea ese valor. ConsultarDisponibilidadServiceTest.should_return_franjas_when_medico_exists verifica result[1].isDisponible()==false para franja ocupada. FunctionalTest verifica $.franjas.length()==3 (mix disponible/no-disponible)."
+    },
+    {
+      "id": "FR-007",
+      "fuente": "spec.md . FR-007 - rechazar reserva en franja ocupada e informar alternativas",
+      "status": "cumple",
+      "evidencia": "ReservarCitaServiceTest.should_throw_FranjaNoDisponibleException_when_franja_unavailable PASA. ReservarCitaServiceTest.should_include_alternatives_when_franja_unavailable PASA: verifica e.getAlternativas().size()==2. ReservarCitaFunctionalTest.should_return_409_with_alternatives_when_franja_already_taken PASA (409 + $.alternativas array)."
+    },
+    {
+      "id": "FR-008",
+      "fuente": "spec.md . FR-008 - garantizar integridad de agenda (sin doble reserva); Edge Case: condicion de carrera concurrente",
+      "status": "cumple",
+      "evidencia": "FranjaHorariaEntity usa @Version para optimistic locking. ReservarCitaServiceTest.should_treat_optimistic_lock_exception_as_unavailable PASA: OptimisticLockException se convierte en FranjaNoDisponibleException, bloqueando la segunda reserva. FranjaHorariaJpaRepositoryTest.should_increment_version_when_franja_saved PASA: version incrementa tras cada save, garantizando deteccion de conflictos."
+    }
+  ]
+}

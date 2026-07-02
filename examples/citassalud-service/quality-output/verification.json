@@ -1,0 +1,158 @@
+{
+  "proyecto": "citassalud-service",
+  "version": "0.0.1-SNAPSHOT",
+  "fecha": "2026-07-01",
+  "commit": "N/A (no es repositorio git: `git rev-parse HEAD` -> fatal: not a git repository)",
+  "tests": {
+    "comando": "./gradlew clean test jacocoTestReport",
+    "passed": 32,
+    "total": 32,
+    "coverage": 98.19,
+    "coverage_fuente": "build/reports/jacoco/test/jacocoTestReport.xml (counter type=LINE, report-level: covered=272, missed=5, total=277 -> 98.19%)",
+    "coverage_detalle": {
+      "global_line_covered": 272,
+      "global_line_missed": 5,
+      "global_line_total": 277,
+      "global_line_pct": 98.19,
+      "clase_minima": {
+        "clase": "org/ups/citassaludservice/infrastructure/config/GlobalExceptionHandler",
+        "line_covered": 13,
+        "line_missed": 2,
+        "line_total": 15,
+        "line_pct": 86.67
+      },
+      "otras_clases_bajo_95pct": [
+        { "clase": "org/ups/citassaludservice/infrastructure/security/JwtService", "line_pct": 87.50 },
+        { "clase": "org/ups/citassaludservice/domain/FranjaHoraria", "line_pct": 94.44 }
+      ],
+      "nota": "Todas las clases con líneas ejecutables (total>0) tienen cobertura de línea >= 80% (mínimo real 86.67%). Umbral por-clase y global de la constitución (>=80% ambos) se cumplen. Verificado leyendo el XML de JaCoCo con parseo programático (xml.etree), no estimado."
+    },
+    "suites": [
+      { "clase": "CitassaludServiceApplicationTests", "tests": 1, "fallos": 0 },
+      { "clase": "functional.ConsultarDisponibilidadFunctionalTest", "tests": 3, "fallos": 0 },
+      { "clase": "functional.ReservarCitaFunctionalTest", "tests": 3, "fallos": 0 },
+      { "clase": "functional.architecture.ArchitectureTest", "tests": 4, "fallos": 0 },
+      { "clase": "integration.persistence.FranjaHorariaJpaRepositoryTest", "tests": 2, "fallos": 0 },
+      { "clase": "integration.usecase.ReservarCitaIntegrationTest", "tests": 3, "fallos": 0 },
+      { "clase": "unit.application.ConsultarDisponibilidadServiceTest", "tests": 2, "fallos": 0 },
+      { "clase": "unit.application.ReservarCitaServiceTest", "tests": 8, "fallos": 0 },
+      { "clase": "unit.domain.FranjaHorariaTest", "tests": 2, "fallos": 0 },
+      { "clase": "unit.domain.MedicoTest", "tests": 2, "fallos": 0 },
+      { "clase": "unit.infrastructure.notification.WhatsAppNotificationStubTest", "tests": 2, "fallos": 0 }
+    ],
+    "build_status": "BUILD SUCCESSFUL - `gradlew clean test jacocoTestReport` ejecutado desde cero (8 actionable tasks: 8 executed, sin cache), 0 failures, 0 errors en los 11 archivos TEST-*.xml de build/test-results/test/"
+  },
+  "security": {
+    "fuente": "Semgrep MCP (mcp__semgrep__semgrep_scan) sobre src/main/java via subagente security-reviewer + grep de secretos en src/main y src/test + revisión manual de SecurityConfig/JwtAuthenticationFilter/JwtService/controllers",
+    "critical": 0,
+    "high": 1,
+    "secrets": 0,
+    "hallazgos": [
+      {
+        "severidad": "high",
+        "regla": "manual-review (no detectado por Semgrep)",
+        "archivo": "src/main/java/org/ups/citassaludservice/adapters/rest/AppointmentsController.java",
+        "linea": 29,
+        "mensaje": "IDOR / broken object-level authorization: reservarCita() toma pacienteId directamente de request.getPacienteId() (body JSON) en vez de derivarlo del principal autenticado que JwtAuthenticationFilter.java:36-38 ya coloca en SecurityContextHolder. Cualquier paciente autenticado con un token propio válido puede reservar una cita a nombre de OTRO pacienteId enviándolo en el body. Verificado leyendo el código: no hay uso de SecurityContextHolder/Authentication en AppointmentsController. Ningún test (funcional, integración o unitario) ejercita este caso de suplantación."
+      },
+      {
+        "severidad": "low",
+        "regla": "information-exposure-exception-message",
+        "archivo": "src/main/java/org/ups/citassaludservice/infrastructure/config/GlobalExceptionHandler.java",
+        "linea": 37,
+        "mensaje": "@ExceptionHandler(Exception.class) devuelve ex.getMessage() sin filtrar en el body 500; riesgo de exponer detalles internos de infraestructura/BD al cliente."
+      },
+      {
+        "severidad": "low",
+        "regla": "weak-default-secret",
+        "archivo": "src/main/resources/application.properties",
+        "linea": 24,
+        "mensaje": "app.security.jwt.secret=${JWT_SECRET:citassalud-dev-secret-please-override-in-prod-min-32-bytes!!} - valor por defecto de desarrollo predecible y visible en el repo, con override correcto por variable de entorno JWT_SECRET. No se cuenta como secreto de producción filtrado, pero si el despliegue olvida fijar JWT_SECRET, los tokens de producción quedarían firmados con este valor público."
+      },
+      {
+        "severidad": "low",
+        "regla": "hardcoded-secret-test-scope",
+        "archivo": "src/test/resources/application.properties",
+        "linea": 17,
+        "mensaje": "app.security.jwt.secret=citassalud-test-secret-min-32-bytes-required!! hardcodeado; alcance exclusivo de test/H2 in-memory, sin riesgo de producción."
+      }
+    ],
+    "notas": [
+      "Semgrep MCP (semgrep_scan) ejecutado sobre src/main/java (40 archivos .java): 0 hallazgos de la herramienta en cualquier severidad.",
+      "El hallazgo 'high' (IDOR) proviene de revisión manual del subagente security-reviewer, no de Semgrep; se reporta igual porque el pilar de seguridad no se limita a la salida literal del scanner.",
+      "H2 console: spring.h2.console.enabled=false (application.properties:20) - confirmado deshabilitada, corrige hallazgo high previo (verification-*-BLOQUEADO.json) de 'h2-console-exposed-no-auth'.",
+      "spring-boot-starter-security presente en build.gradle:55 - corrige hallazgo high previo de 'missing-spring-security'.",
+      "Endpoints /api/v1/** exigen autenticación JWT (SecurityConfig.java:35), confirmado con tests funcionales should_return_401_when_no_token_provided en ambos controllers.",
+      "No se encontraron archivos .env en el repositorio."
+    ]
+  },
+  "spec": "specs/001-reserva-cita-online/spec.md",
+  "criteria": [
+    {
+      "id": "FR-001",
+      "fuente": "spec.md · FR-001 (paciente autenticado consulta disponibilidad de cualquier médico, 24/7)",
+      "status": "cumple",
+      "evidencia": "ConsultarDisponibilidadService.consultar() (application/usecase) no aplica restricción horaria. Endpoint protegido por JWT (SecurityConfig.java:35 .requestMatchers('/api/v1/**').authenticated()). Pruebas: ConsultarDisponibilidadFunctionalTest.java:41 should_return_200_with_franjas_when_medico_exists PASA (GET /api/v1/medicos/{id}/disponibilidad con Bearer token -> 200); ConsultarDisponibilidadFunctionalTest.java:66 should_return_401_when_no_token_provided PASA (confirma exigencia de autenticación); ConsultarDisponibilidadServiceTest.java:53 should_return_franjas_when_medico_exists PASA."
+    },
+    {
+      "id": "FR-002",
+      "fuente": "spec.md · FR-002 (paciente selecciona médico+fecha+franja disponible para crear reserva)",
+      "status": "cumple",
+      "evidencia": "ReservarCitaService.reservar(pacienteId, franjaId) (application/usecase/ReservarCitaService.java:41) consume médico+fecha implícitos vía FranjaHoraria. ReservarCitaFunctionalTest.java:42 should_return_201_with_cita_when_franja_available PASA (POST /api/v1/citas -> 201 + estado CONFIRMADA). NOTA DE SEGURIDAD: pacienteId se toma del body sin validar contra el JWT autenticado (ver hallazgo high IDOR en AppointmentsController.java:29); el flujo funcional cumple el FR pero con un control de acceso a nivel de objeto insuficiente que el equipo debe corregir."
+    },
+    {
+      "id": "FR-003",
+      "fuente": "spec.md · FR-003 (registrar cita con ID único: paciente, médico, fecha, hora inicio/fin)",
+      "status": "cumple",
+      "evidencia": "ReservarCitaService.java:64 new Cita(UUID.randomUUID(), pacienteId, franja.getMedicoId(), franjaId, CONFIRMADA, now()). CitaMapper.toCitaResponse (CitaMapper.java:32-41) expone id, pacienteId, medicoId y franja completa (fecha, horaInicio, horaFin). Pruebas: ReservarCitaIntegrationTest.java:43 should_persist_cita_and_mark_franja_unavailable_when_franja_available PASA (verifica cita persistida); ReservarCitaFunctionalTest.java:55 verifica $.id isNotEmpty en la respuesta HTTP 201."
+    },
+    {
+      "id": "FR-004",
+      "fuente": "spec.md · FR-004 (marcar franja ocupada inmediatamente tras confirmar, impide selección por otro)",
+      "status": "cumple",
+      "evidencia": "FranjaHoraria.marcarOcupada() invocado antes de persistir (ReservarCitaService.java:54-55). FranjaHorariaTest.java:28 should_mark_unavailable_when_booked PASA. ReservarCitaIntegrationTest.java:43-52 should_persist_cita_and_mark_franja_unavailable_when_franja_available PASA y verifica explícitamente franjaActualizada.isDisponible()==false tras la reserva."
+    },
+    {
+      "id": "FR-005",
+      "fuente": "spec.md · FR-005 (notificación de confirmación por WhatsApp con datos completos: médico, especialidad, fecha, hora, lugar)",
+      "status": "cumple",
+      "evidencia": "WhatsAppNotificationStub.construirMensaje (WhatsAppNotificationStub.java:30-35) incluye nombre médico, especialidad, fecha, horaInicio, horaFin y consultorio. WhatsAppNotificationStubTest.java:37 should_include_especialidad_fecha_hora_y_consultorio_in_mensaje PASA verificando los 5 campos. ReservarCitaServiceTest.java:84 should_send_whatsapp_notification_when_cita_created PASA (verify enviarConfirmacion invocado con cita/paciente/medico/franja). Cobertura de línea de WhatsAppNotificationStub: 100% (13/13, JaCoCo)."
+    },
+    {
+      "id": "FR-006",
+      "fuente": "spec.md · FR-006 (franjas ocupadas se muestran como no seleccionables al consultar disponibilidad)",
+      "status": "cumple",
+      "evidencia": "FranjaHorariaDto.disponible mapea directamente FranjaHoraria.isDisponible() (CitaMapper.java:21-29). ConsultarDisponibilidadServiceTest.java:53 should_return_franjas_when_medico_exists PASA verificando result.get(1).isDisponible()==false para franja ocupada. Seed de datos (data.sql:13-14) incluye franja 440004 con disponible=FALSE, usada por ConsultarDisponibilidadFunctionalTest.java:41 (retorna 3 franjas, mix disponible/no disponible) para validar el contrato HTTP."
+    },
+    {
+      "id": "FR-007",
+      "fuente": "spec.md · FR-007 (rechazar reserva sobre franja ya ocupada -condición de carrera-, informar y presentar alternativas)",
+      "status": "cumple",
+      "evidencia": "ReservarCitaService.java:48-51 lanza FranjaNoDisponibleException con alternativas si !franja.isDisponible(); línea 56-59 captura OptimisticLockingFailureException (condición de carrera real) y también lanza FranjaNoDisponibleException con alternativas. Pruebas: ReservarCitaServiceTest.java:136 should_throw_FranjaNoDisponibleException_when_franja_unavailable PASA; ReservarCitaServiceTest.java:149 should_treat_optimistic_lock_exception_as_unavailable PASA; ReservarCitaServiceTest.java:177 should_include_alternatives_when_franja_unavailable PASA (verifica 2 alternativas); ReservarCitaFunctionalTest.java:59 should_return_409_with_alternatives_when_franja_already_taken PASA (409 + $.alternativas array); GlobalExceptionHandler.java:30-34 mapea la excepción a HTTP 409."
+    },
+    {
+      "id": "FR-008",
+      "fuente": "spec.md · FR-008 (garantizar que no se generen dos reservas activas para el mismo médico/franja - integridad de agenda, incluye concurrencia real)",
+      "status": "cumple",
+      "evidencia": "Triple mecanismo verificado: (1) BD - CitaEntity.franjaId con unique=true (CitaEntity.java:28) y constraint uq_cita_franja UNIQUE(franja_id) en schema.sql:41; (2) optimistic locking - FranjaHorariaEntity con @Version, probado en FranjaHorariaJpaRepositoryTest.java:45 should_increment_version_when_franja_saved (version incrementa en cada save); (3) concurrencia real con 2 hilos - ReservarCitaIntegrationTest.java:56 should_confirm_only_one_reserva_when_two_threads_race_for_same_franja PASA: usa CountDownLatch para forzar la carrera real entre 2 threads sobre la MISMA franja vía @SpringBootTest (contexto Spring real, no mock), y verifica confirmadas==1 && rechazadas==1. Edge case de concurrencia explícitamente cubierto con prueba dedicada, no solo inferido."
+    },
+    {
+      "id": "EDGE-medico-cancela-antes-confirmar",
+      "fuente": "spec.md · Edge Case (médico cancela disponibilidad después de iniciado el proceso, antes de confirmar)",
+      "status": "cumple",
+      "evidencia": "No existe una prueba nombrada específicamente para 'médico cancela'. Sin embargo, el mecanismo de FR-007 es agnóstico del origen del cambio de estado: cualquier transición de la franja a no-disponible entre lectura y confirmación (por otro paciente O por el médico) es capturada por el mismo optimistic lock (ReservarCitaServiceTest.java:149 should_treat_optimistic_lock_exception_as_unavailable) y por el chequeo de disponibilidad (ReservarCitaServiceTest.java:136). Se marca cumple porque el comportamiento del sistema ante este escenario es idéntico y está probado, aunque no hay un test con nombre explícito 'medico_cancela_disponibilidad'."
+    },
+    {
+      "id": "EDGE-whatsapp-invalido-o-caido",
+      "fuente": "spec.md · Edge Case (número de WhatsApp inválido o servicio de mensajería no disponible al confirmar)",
+      "status": "cumple",
+      "evidencia": "ReservarCitaService.java:74-79 captura RuntimeException de notificacion.enviarConfirmacion sin revertir la cita ya persistida. Pruebas: ReservarCitaServiceTest.java:99 should_confirm_reserva_when_whatsapp_telefono_invalido PASA (NotificacionWhatsAppException simulando teléfono inválido, la cita queda CONFIRMADA); ReservarCitaServiceTest.java:117 should_confirm_reserva_when_whatsapp_servicio_no_disponible PASA (simula SocketTimeoutException, la cita queda CONFIRMADA); WhatsAppNotificationStubTest.java:49 should_throw_NotificacionWhatsAppException_when_telefono_is_blank PASA a nivel de adaptador de infraestructura."
+    },
+    {
+      "id": "EDGE-multiples-citas-mismo-medico-mismo-dia",
+      "fuente": "spec.md · Edge Case (paciente SÍ puede reservar múltiples citas con el mismo médico el mismo día en franjas distintas - permitido, no es rechazo)",
+      "status": "cumple",
+      "evidencia": "ReservarCitaIntegrationTest.java:96 should_allow_multiple_citas_for_same_paciente_and_medico_on_same_day PASA: reserva 2 franjas distintas del mismo médico el mismo día para el mismo paciente y verifica que ambas citas quedan CONFIRMADA, confirmando explícitamente que NO hay restricción de negocio indebida."
+    }
+  ]
+}

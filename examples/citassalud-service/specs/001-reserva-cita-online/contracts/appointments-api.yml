@@ -1,0 +1,293 @@
+openapi: "3.1.0"
+
+info:
+  title: CitasSalud Appointments API
+  description: >
+    API para la gestión de reservas de citas médicas en línea 24/7.
+    Permite a pacientes autenticados consultar disponibilidad y reservar citas.
+  version: "1.0.0"
+  contact:
+    name: citassalud-service
+    email: thuclavoinka@gmail.com
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Servidor de desarrollo local
+
+tags:
+  - name: disponibilidad
+    description: Consulta de disponibilidad de franjas horarias
+  - name: citas
+    description: Creación y gestión de reservas de citas
+
+paths:
+
+  /medicos/{medicoId}/disponibilidad:
+    get:
+      tags:
+        - disponibilidad
+      summary: Consultar franjas horarias disponibles de un médico
+      description: >
+        Retorna las franjas horarias disponibles de un médico para una fecha
+        o rango de fechas. Las franjas ya ocupadas se incluyen con
+        `disponible: false` para que la UI las muestre como bloqueadas.
+      operationId: consultarDisponibilidad
+      parameters:
+        - name: medicoId
+          in: path
+          required: true
+          description: Identificador único del médico
+          schema:
+            type: string
+            format: uuid
+        - name: fecha
+          in: query
+          required: true
+          description: Fecha a consultar (ISO 8601 YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+            example: "2026-07-15"
+      responses:
+        "200":
+          description: Lista de franjas horarias del médico para la fecha indicada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisponibilidadResponse"
+        "400":
+          description: Parámetros de solicitud inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Médico no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Paciente no autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /citas:
+    post:
+      tags:
+        - citas
+      summary: Reservar una cita médica
+      description: >
+        Crea una reserva de cita para el paciente autenticado. La franja
+        seleccionada debe estar disponible. Si la franja fue tomada por
+        otro paciente de forma concurrente, retorna 409 con alternativas.
+      operationId: reservarCita
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservarCitaRequest"
+      responses:
+        "201":
+          description: Cita reservada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CitaResponse"
+        "400":
+          description: Solicitud inválida (campos faltantes o formato incorrecto)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Paciente no autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: >
+            La franja solicitada ya no está disponible. Se incluyen
+            franjas alternativas disponibles.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FranjaNoDisponibleResponse"
+
+components:
+  schemas:
+
+    FranjaHorariaDto:
+      type: object
+      description: Representación de una franja horaria en la agenda de un médico
+      required:
+        - id
+        - medicoId
+        - fecha
+        - horaInicio
+        - horaFin
+        - disponible
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identificador único de la franja
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        medicoId:
+          type: string
+          format: uuid
+          description: Identificador del médico
+          example: "550e8400-e29b-41d4-a716-446655440002"
+        fecha:
+          type: string
+          format: date
+          description: Fecha de la franja (YYYY-MM-DD)
+          example: "2026-07-15"
+        horaInicio:
+          type: string
+          format: time
+          description: Hora de inicio de la franja (HH:mm)
+          example: "09:00"
+        horaFin:
+          type: string
+          format: time
+          description: Hora de fin de la franja (HH:mm)
+          example: "09:30"
+        disponible:
+          type: boolean
+          description: true si la franja puede reservarse
+
+    DisponibilidadResponse:
+      type: object
+      required:
+        - medicoId
+        - fecha
+        - franjas
+      properties:
+        medicoId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440002"
+        fecha:
+          type: string
+          format: date
+          example: "2026-07-15"
+        franjas:
+          type: array
+          items:
+            $ref: "#/components/schemas/FranjaHorariaDto"
+
+    ReservarCitaRequest:
+      type: object
+      description: Solicitud para crear una reserva de cita
+      required:
+        - pacienteId
+        - franjaId
+      properties:
+        pacienteId:
+          type: string
+          format: uuid
+          description: Identificador del paciente autenticado
+          example: "550e8400-e29b-41d4-a716-446655440010"
+        franjaId:
+          type: string
+          format: uuid
+          description: Identificador de la franja horaria a reservar
+          example: "550e8400-e29b-41d4-a716-446655440001"
+
+    CitaResponse:
+      type: object
+      description: Cita creada y confirmada
+      required:
+        - id
+        - pacienteId
+        - medicoId
+        - franja
+        - estado
+        - fechaCreacion
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identificador único de la cita generado por el sistema
+          example: "550e8400-e29b-41d4-a716-446655440099"
+        pacienteId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440010"
+        medicoId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440002"
+        franja:
+          $ref: "#/components/schemas/FranjaHorariaDto"
+        estado:
+          type: string
+          enum:
+            - CONFIRMADA
+            - CANCELADA
+          example: "CONFIRMADA"
+        fechaCreacion:
+          type: string
+          format: date-time
+          description: Marca temporal de creación (ISO 8601)
+          example: "2026-06-27T03:15:00Z"
+
+    FranjaNoDisponibleResponse:
+      type: object
+      description: Respuesta cuando la franja solicitada ya no está disponible
+      required:
+        - mensaje
+        - franjaSolicitadaId
+        - alternativas
+      properties:
+        mensaje:
+          type: string
+          description: Mensaje descriptivo del conflicto
+          example: "La franja seleccionada ya no está disponible. Por favor elige otra opción."
+        franjaSolicitadaId:
+          type: string
+          format: uuid
+          description: Id de la franja que estaba ocupada
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        alternativas:
+          type: array
+          description: Franjas disponibles alternativas del mismo médico
+          items:
+            $ref: "#/components/schemas/FranjaHorariaDto"
+
+    ErrorResponse:
+      type: object
+      required:
+        - timestamp
+        - status
+        - error
+        - message
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-06-27T03:15:00Z"
+        status:
+          type: integer
+          example: 400
+        error:
+          type: string
+          example: "Bad Request"
+        message:
+          type: string
+          example: "El campo 'franjaId' es obligatorio"
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token JWT del paciente autenticado
+
+security:
+  - bearerAuth: []

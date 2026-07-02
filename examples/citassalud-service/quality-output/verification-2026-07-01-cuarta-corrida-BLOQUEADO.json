@@ -1,0 +1,161 @@
+{
+  "proyecto": "citassalud-service",
+  "version": "0.0.1-SNAPSHOT",
+  "fecha": "2026-07-01",
+  "commit": "N/A (no es un repositorio git en esta ruta; git rev-parse HEAD fallo con exit 128)",
+  "tests": {
+    "comando": "./gradlew.bat clean test jacocoTestReport",
+    "passed": 23,
+    "total": 23,
+    "failed": 0,
+    "coverage": 98.2,
+    "coverage_metrica": "LINE (líneas), exigida por constitution.md Principio V (\"line coverage\")",
+    "coverage_fuente": "build/reports/jacoco/test/jacocoTestReport.xml (contadores <counter type=\"LINE\"> a nivel <report>)",
+    "coverage_detalle": {
+      "lineas_cubiertas": 218,
+      "lineas_total": 222,
+      "lineas_faltantes": 4,
+      "instrucciones_cubiertas": 821,
+      "instrucciones_total": 872,
+      "instrucciones_pct": 94.15,
+      "nota": "La corrida anterior (2026-06-27) reportó 94.1% probablemente usando INSTRUCTION en vez de LINE. La constitution exige explícitamente 'line coverage', por lo que se reporta 98.2% (LINE) como métrica oficial de este pilar."
+    },
+    "coverage_por_clase_bajo_80pct": [],
+    "coverage_por_clase_nota": "Se leyeron los 22 <class> con contador LINE del XML. Ninguna clase con líneas ejecutables está por debajo de 80%. Las más bajas: GlobalExceptionHandler 86.67% (13/15), Paciente 87.5% (7/8), FranjaHoraria 94.44% (17/18). El resto está en 100%. 13 clases adicionales no tienen líneas ejecutables propias (interfaces de puerto, entidades JPA sin lógica, repos vacíos) y JaCoCo no les calcula %.",
+    "suites": [
+      { "clase": "org.ups.citassaludservice.CitassaludServiceApplicationTests", "tests": 1, "fallos": 0, "errores": 0 },
+      { "clase": "org.ups.citassaludservice.functional.architecture.ArchitectureTest", "tests": 4, "fallos": 0, "errores": 0 },
+      { "clase": "org.ups.citassaludservice.functional.ConsultarDisponibilidadFunctionalTest", "tests": 2, "fallos": 0, "errores": 0 },
+      { "clase": "org.ups.citassaludservice.functional.ReservarCitaFunctionalTest", "tests": 2, "fallos": 0, "errores": 0 },
+      { "clase": "org.ups.citassaludservice.integration.persistence.FranjaHorariaJpaRepositoryTest", "tests": 2, "fallos": 0, "errores": 0 },
+      { "clase": "org.ups.citassaludservice.integration.usecase.ReservarCitaIntegrationTest", "tests": 1, "fallos": 0, "errores": 0 },
+      { "clase": "org.ups.citassaludservice.unit.application.ConsultarDisponibilidadServiceTest", "tests": 2, "fallos": 0, "errores": 0 },
+      { "clase": "org.ups.citassaludservice.unit.application.ReservarCitaServiceTest", "tests": 5, "fallos": 0, "errores": 0 },
+      { "clase": "org.ups.citassaludservice.unit.domain.FranjaHorariaTest", "tests": 2, "fallos": 0, "errores": 0 },
+      { "clase": "org.ups.citassaludservice.unit.domain.MedicoTest", "tests": 2, "fallos": 0, "errores": 0 }
+    ]
+  },
+  "security": {
+    "fuente": "Semgrep MCP (semgrep_scan, ejecutado por el subagente security-reviewer sobre los 37 archivos .java de src/main/java) + grep de secretos + lectura manual de application.properties/build.gradle/controllers",
+    "semgrep_status": "ejecutado (a diferencia de la corrida del 2026-06-27, que lo reporto como no disponible). Version del engine 1.168.0. Resultado: results=[], errors=[], skipped_rules=[]. Limitación documentada: el MCP solo acepta archivos individuales (no un directorio); cada archivo se copia a un temporal aislado fuera del árbol del proyecto y se escanea sin contexto de build.gradle/dependencias. Por eso no detecta issues de configuración cross-file (H2 console, ausencia de Spring Security) que sí se confirmaron por lectura manual.",
+    "critical": 0,
+    "high": 2,
+    "secrets": 0,
+    "hallazgos": [
+      {
+        "severidad": "high",
+        "regla": "h2-console-exposed-no-auth",
+        "archivo": "src/main/resources/application.properties",
+        "linea": 20,
+        "mensaje": "spring.h2.console.enabled=true activo siempre: no existe application-dev.properties ni application-prod.properties separados (glob de application-*.properties/yml sin resultados), por lo que esta es la única configuración y se aplica al runtime principal. Contraste: src/test/resources/application.properties SI tiene spring.h2.console.enabled=false, confirmando que el equipo sabe deshabilitarlo pero no lo hizo fuera de test."
+      },
+      {
+        "severidad": "high",
+        "regla": "missing-spring-security",
+        "archivo": "build.gradle",
+        "linea": 51,
+        "mensaje": "spring-boot-starter-security ausente del bloque dependencies (líneas 51-69). Sin SecurityConfig/@PreAuthorize/@Secured en todo el código fuente (confirmado por grep; las únicas coincidencias de esos términos están en quality-output/*.json de corridas previas, no en código). AppointmentsController y DisponibilidadController (ambos @Service implementando *ApiDelegate generado) no tienen protección alguna: POST /api/v1/citas y GET /api/v1/medicos/{id}/disponibilidad son accesibles sin autenticación."
+      },
+      {
+        "severidad": "medium",
+        "regla": "information-exposure-exception-message",
+        "archivo": "src/main/java/org/ups/citassaludservice/infrastructure/config/GlobalExceptionHandler.java",
+        "linea": 39,
+        "mensaje": "El handler catch-all @ExceptionHandler(Exception.class) devuelve ex.getMessage() directo en el body HTTP 500, pudiendo filtrar detalles internos (mensajes de JPA, nombres de tabla/columna, IDs) al cliente."
+      },
+      {
+        "severidad": "low",
+        "regla": "wrong-stereotype-on-api-delegate",
+        "archivo": "src/main/java/org/ups/citassaludservice/adapters/rest/AppointmentsController.java",
+        "linea": 12,
+        "mensaje": "@Service en lugar de @RestController; si en el futuro se añade seguridad a nivel de método sobre @RestController, este bean podría quedar excluido de esa política."
+      },
+      {
+        "severidad": "low",
+        "regla": "wrong-stereotype-on-api-delegate",
+        "archivo": "src/main/java/org/ups/citassaludservice/adapters/rest/DisponibilidadController.java",
+        "linea": 13,
+        "mensaje": "Mismo riesgo de exclusión de políticas de seguridad futuras por stereotype incorrecto."
+      },
+      {
+        "severidad": "info",
+        "regla": "contract-implementation-mismatch-security",
+        "archivo": "src/main/resources/openapi/appointments-api.yml",
+        "linea": 285,
+        "mensaje": "El contrato OpenAPI declara 'security: bearerAuth' (JWT) global y documenta respuestas 401 para ambos endpoints, pero la implementación no valida ningún token JWT (no hay filtro, no hay spring-boot-starter-security). El contrato promete autenticación que el código no aplica: violacion del principio IV de la constitution ('Implementation MUST conform to the contract')."
+      }
+    ]
+  },
+  "spec": "specs/001-reserva-cita-online/spec.md",
+  "criteria": [
+    {
+      "id": "FR-001",
+      "fuente": "spec.md · FR-001 — consultar disponibilidad de franjas de cualquier médico en cualquier momento, 7 días/semana",
+      "status": "cumple",
+      "evidencia": "ConsultarDisponibilidadService.consultar() (src/main/java/.../application/usecase/ConsultarDisponibilidadService.java) no aplica ninguna restricción horaria ni de día. Test ConsultarDisponibilidadServiceTest.should_return_franjas_when_medico_exists PASA. Test funcional ConsultarDisponibilidadFunctionalTest.should_return_200_with_franjas_when_medico_exists PASA (GET /api/v1/medicos/{id}/disponibilidad?fecha=2026-07-15 -> 200, 3 franjas). Nota: no hay una prueba que fije la hora del sistema a las 3:00 AM para verificar explícitamente el Acceptance Scenario US-01 #3; la conclusion 'cumple' se apoya en la ausencia de código de restricción horaria, no en una prueba directa de esa franja horaria específica."
+    },
+    {
+      "id": "FR-002",
+      "fuente": "spec.md · FR-002 — seleccionar médico + fecha + franja disponible para crear reserva",
+      "status": "cumple",
+      "evidencia": "ReservarCitaService.reservar(pacienteId, franjaId) (linea 40) resuelve médico vía franja.getMedicoId(). ReservarCitaServiceTest.should_create_cita_when_franja_available PASA. ReservarCitaFunctionalTest.should_return_201_with_cita_when_franja_available PASA (POST /api/v1/citas -> 201, estado=CONFIRMADA, pacienteId correcto)."
+    },
+    {
+      "id": "FR-003",
+      "fuente": "spec.md · FR-003 — registrar cita con identificador único, asociando paciente/médico/fecha/hora inicio/hora fin",
+      "status": "cumple",
+      "evidencia": "ReservarCitaService.java linea 63: new Cita(UUID.randomUUID(), pacienteId, franja.getMedicoId(), franjaId, CONFIRMADA, LocalDateTime.now()). ReservarCitaIntegrationTest.should_persist_cita_and_mark_franja_unavailable_when_franja_available PASA y verifica cita.getEstado()==CONFIRMADA y cita.getPacienteId(). ReservarCitaFunctionalTest verifica $.id no vacio. Uniqueness reforzada por constraint uq_cita_franja UNIQUE(franja_id) en db/schema.sql:41."
+    },
+    {
+      "id": "FR-004",
+      "fuente": "spec.md · FR-004 — marcar franja ocupada inmediatamente tras confirmar la reserva",
+      "status": "cumple",
+      "evidencia": "FranjaHoraria.marcarOcupada() (domain/FranjaHoraria.java:28-30) pone disponible=false antes de franjaHorariaRepository.save(franja) (ReservarCitaService.java:53-54). ReservarCitaIntegrationTest verifica contra BD real: franjaRepo.findById(...).isDisponible() == false tras reservar. FranjaHorariaTest.should_mark_unavailable_when_booked PASA a nivel unitario de dominio."
+    },
+    {
+      "id": "FR-005",
+      "fuente": "spec.md · FR-005 — notificación de confirmación por WhatsApp con datos completos (médico, especialidad, fecha, hora, lugar)",
+      "status": "incumple",
+      "evidencia": "ReservarCitaServiceTest.should_send_whatsapp_notification_when_cita_created PASA, pero solo verifica verify(notificacionWhatsAppPort).enviarConfirmacion(any(Cita.class), eq(paciente), eq(medico)) — no hay assert sobre el CONTENIDO del mensaje enviado (no se verifica que incluya especialidad, lugar, fecha u hora legibles). WhatsAppNotificationStub.java (linea 17-24) solo hace log.info(...); NO hay prueba que capture y verifique el string/formato real de la notificación. Ademas NotificacionWhatsAppPort.enviarConfirmacion() es 'void' y no maneja el Edge Case explicito del spec.md ('¿Qué sucede si el número de WhatsApp del paciente es inválido o el servicio de mensajería no está disponible?'): no hay try/catch, no hay excepción tipada, no hay test que ejercite ese escenario. Se marca incumple por falta de cobertura del contenido del mensaje y del edge case de fallo de notificación."
+    },
+    {
+      "id": "FR-006",
+      "fuente": "spec.md · FR-006 — franjas ya ocupadas aparecen como no seleccionables al consultar disponibilidad",
+      "status": "cumple",
+      "evidencia": "ConsultarDisponibilidadService retorna la lista completa de franjas con su flag isDisponible (mapeado a FranjaHorariaDto.disponible via CitaMapper.toDto). ConsultarDisponibilidadServiceTest.should_return_franjas_when_medico_exists PASA y verifica explicitamente result.get(0).isDisponible()==true y result.get(1).isDisponible()==false. ConsultarDisponibilidadFunctionalTest verifica $.franjas.length()==3 contra datos sembrados con una franja disponible=FALSE (data.sql linea 13-14)."
+    },
+    {
+      "id": "FR-007",
+      "fuente": "spec.md · FR-007 — rechazar reserva de franja ocupada, informar y presentar alternativas (incluye US-02 y edge case de condición de carrera secuencial)",
+      "status": "cumple",
+      "evidencia": "ReservarCitaServiceTest.should_throw_FranjaNoDisponibleException_when_franja_unavailable PASA (franja.disponible=false -> FranjaNoDisponibleException). ReservarCitaServiceTest.should_include_alternatives_when_franja_unavailable PASA (verifica e.getAlternativas().hasSize(2)). ReservarCitaFunctionalTest.should_return_409_with_alternatives_when_franja_already_taken PASA (POST con franja ocupada -> 409, $.franjaSolicitadaId, $.alternativas como array). Cubre el rechazo SECUENCIAL (franja ya marcada no disponible de antemano); ver FR-008 para el matiz de concurrencia real."
+    },
+    {
+      "id": "FR-008",
+      "fuente": "spec.md · FR-008 — garantizar que NO se generen dos reservas activas para el mismo médico/franja (integridad de agenda); Edge Case explicito: '¿Cómo maneja el sistema dos pacientes que intentan reservar la misma franja de forma simultánea (condición de carrera)?'",
+      "status": "incumple",
+      "evidencia": "El diseño tiene los mecanismos correctos: @Version en FranjaHorariaEntity.java:42-43 (optimistic locking) + constraint uq_franja_slot UNIQUE(medico_id,fecha,hora_inicio) y uq_cita_franja UNIQUE(franja_id) en db/schema.sql. Pero NO EXISTE ninguna prueba que ejecute una condicion de carrera real: se realizo grep de 'Thread|CompletableFuture|ExecutorService|CountDownLatch|@RepeatedTest|concurrent' sobre todo src/test y no hubo NINGUNA coincidencia. El unico test relacionado, ReservarCitaServiceTest.should_treat_optimistic_lock_exception_as_unavailable, es un test unitario que MOCKEA franjaHorariaRepository.save() para que lance jakarta.persistence.OptimisticLockException directamente (linea 115-116) — no dispara la excepcion real via dos hilos/transacciones concurrentes contra la BD, solo prueba el manejo de la excepcion SI ocurriera. FranjaHorariaJpaRepositoryTest.should_increment_version_when_franja_saved solo prueba que version incrementa en un save secuencial, sin concurrencia. El Edge Case de concurrencia del spec.md, que el propio SKILL.md cita como ejemplo canonico de lo que debe probarse (linea 55-56 del SKILL: 'ante solicitudes concurrentes sobre la misma franja, solo una prospere'), no tiene evidencia de prueba real. Se marca incumple: el mecanismo existe en el codigo pero no esta demostrado por una prueba de concurrencia genuina."
+    }
+  ],
+  "hallazgos_adicionales_arquitectura_y_contrato": [
+    {
+      "tipo": "clean-architecture-violation",
+      "severidad": "high",
+      "archivo": "src/main/java/org/ups/citassaludservice/application/usecase/ReservarCitaService.java",
+      "linea": 14,
+      "mensaje": "import jakarta.persistence.OptimisticLockException; en la capa application/, violando el Principio I de constitution.md ('The Domain and Application layers MUST NOT import Spring annotations or JPA/Hibernate classes'). El ArchitectureTest existente (4 reglas ArchUnit, todas PASA) NO detecta esta violacion porque sus reglas solo excluyen 'org.springframework..' (lineas 28-38 de ArchitectureTest.java), nunca 'jakarta.persistence..'. Es decir: los 4 tests ArchUnit pasan, pero la regla de la constitution SI esta siendo violada y el test suite no la cubre. domain/ SI esta limpio (0 imports de Spring/JPA confirmados por grep)."
+    },
+    {
+      "tipo": "openapi-contract-present",
+      "severidad": "info",
+      "archivo": "src/main/resources/openapi/appointments-api.yml",
+      "mensaje": "El contrato OpenAPI existe y esta wireado via openApiGenerate en build.gradle (lineas 23-35), con compileJava.dependsOn tasks.openApiGenerate (linea 49). Los controllers (AppointmentsController, DisponibilidadController) SI implementan los delegates generados (CitasApiDelegate, DisponibilidadApiDelegate), cumpliendo el Principio IV en cuanto a mecanica API-first. Pero ver el hallazgo de seguridad 'contract-implementation-mismatch-security': el contrato declara bearerAuth/401 que la implementacion no aplica."
+    }
+  ],
+  "gate_output_confirmado": {
+    "nota": "El hook PreToolUse quality-gate.py intercepta CUALQUIER Write cuyo basename sea exactamente 'verification.json' (en cualquier ruta) y, si algun pilar falla, RECHAZA la escritura (exit 2) antes de que el archivo se persista -- no solo la reporta despues de guardarla. Se intento escribir este mismo contenido como quality-output/verification.json (dos veces, incluida una copia de prueba en el scratchpad) y en ambos casos el hook bloqueo la operacion de Write con la salida citada abajo, verbatim, capturada por el propio gate al evaluar esta evidencia real:",
+    "salida_stderr_del_gate": "✗ GATE DE CALIDAD: BLOQUEADO\n\n✓ PRUEBAS: OK\n✓ SEGURIDAD: OK\n✗ CRITERIOS: FR-005: incumple; FR-008: incumple\n\n→ El código no cumple la Definition of Done. No se aprueba.\n→ Corrige lo señalado y vuelve a ejecutar `quality verify`.",
+    "exit_code": 2,
+    "archivo_persistido_como": "quality-output/verification-2026-07-01-cuarta-corrida-BLOQUEADO.json (siguiendo la convención ya usada por corridas previas bloqueadas en este proyecto, ya que ese nombre de archivo no está bajo custodia del gate)"
+  }
+}
